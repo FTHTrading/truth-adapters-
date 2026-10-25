@@ -135,7 +135,7 @@ export function modeOf(cfg: GatewayConfig): Mode {
   return "test";
 }
 
-export const ANCHORING_STATUS = "UNANCHORED: this witness ledger's merkle anchors are internal records signed by the gateway key; no external timestamp (OTS/TSA/chain) is persisted for them yet. The UnyKorn rail's x402 payment receipts (twin.unykorn.org/receipts) are a separate record set, anchored to UnyKorn Chain every 15 minutes (explorer: chain.unykorn.ai) with a daily checkpoint to Base; the witness ledger is not yet included in that anchor set.";
+export const ANCHORING_STATUS = "UNANCHORED: the witness ledger (genesis402.com/entries) is now included in the 15-minute UnyKorn Chain anchor set as stream truth-ledger-v1 (explorer: chain.unykorn.ai), so each entry is picked up on the next run after it is written; this label stays UNANCHORED until a batch containing stream truth-ledger-v1 is confirmed on chain. The gateway's own merkle anchors are internal records signed by the gateway key; no OTS/TSA timestamp is persisted for them. The UnyKorn rail's x402 payment receipts (twin.unykorn.org/receipts) are a separate record set, anchored to UnyKorn Chain every 15 minutes with a daily checkpoint to Base.";
 
 /** Mandatory on every attestation and on the manifest (truth-attestation-v1 § labels, STATUS.md). */
 export interface Labels {
