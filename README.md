@@ -94,7 +94,5 @@ owned by UnyKorn LLC; the gateway never custodies anything.
 
 ## License
 
-The substrate says: *"This system has no license. It has constraints."*
-This repository follows that statement until the founder decides otherwise
-(`.forge/founder-flags.md` F-7). Use it anywhere constraints matter more than
-convenience.
+- **Open Source:** [MIT License](LICENSE) (`Copyright (c) 2026 UnyKorn LLC`).
+- **Commercial & Enterprise:** Enterprise licensing, white-label deployment, and evaluation terms are detailed in [COMMERCIAL.md](COMMERCIAL.md) (`ops@unykorn.org`). All software in this repository operates strictly as non-custodial software rails.
