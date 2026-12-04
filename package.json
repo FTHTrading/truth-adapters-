@@ -35,6 +35,6 @@
     "@coinbase/x402": "^2.1.0",
     "@modelcontextprotocol/sdk": "^1.18.1",
     "viem": "^2.37.5",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   }
 }
