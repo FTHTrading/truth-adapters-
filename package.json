@@ -25,7 +25,7 @@
     "gateway:deploy": "wrangler deploy -c packages/gateway/wrangler.jsonc"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20250913.0",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^24.3.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
