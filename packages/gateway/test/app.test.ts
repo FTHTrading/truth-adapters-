@@ -106,6 +106,10 @@ test("manifest lists adapters, prices, public key and what the system does not d
   assert.deepEqual(m.labels, { mode: "test", status: "DRY_RUN", anchoring: "UNANCHORED", review: "LOCAL_VERIFIED" });
   assert.match(String(m.anchoring), /^UNANCHORED/);
   assert.match(String(m.limitations), /does not establish/);
+  assert.equal((m.provider as any).name, "UnyKorn LLC");
+  assert.equal((m.contact as any).email, "support@unykorn.org");
+  assert.equal((m.audit as any).mcp, "https://audit.genesis402.com/mcp");
+  assert.equal(m.repository, "https://github.com/FTHTrading/genesis402-agent-kit");
 });
 
 test("discovery documents disclose DRY_RUN and carry labels; security.txt is 404 until a contact is set", async () => {
@@ -116,6 +120,9 @@ test("discovery documents disclose DRY_RUN and carry labels; security.txt is 404
   assert.match(x.disclosure, /test network only/);
   assert.equal(x.accepts[0].network, "eip155:84532");
   assert.equal(x.resources[0].amount, "1000");
+  assert.equal(x.resources[0].method, "POST");
+  assert.equal(x.resources[0].input_schema.type, "object");
+  assert.equal(x.resources[0].output_schema.required.includes("attestation"), true);
   const s = (await (await get(deps, "/status.json")).json()) as Record<string, any>;
   assert.equal(s.labels.status, "DRY_RUN");
   const p = (await (await get(deps, "/pricing.json")).json()) as Record<string, any>;
@@ -123,8 +130,16 @@ test("discovery documents disclose DRY_RUN and carry labels; security.txt is 404
   assert.ok(p.items.some((i: any) => i.adapter === "correction"));
   const o = (await (await get(deps, "/openapi.json")).json()) as Record<string, any>;
   assert.ok(o.paths["/witness/document"]);
+  assert.equal(o.paths["/witness/document"].post.requestBody.content["application/json"].schema.type, "object");
+  assert.ok(o.paths["/witness/document"].post.responses["200"].content["application/json"].schema.properties.attestation);
+  assert.equal(o.info.contact.email, "support@unykorn.org");
+  assert.equal(o.externalDocs.url, "https://audit.genesis402.com/overview");
   const l = await (await get(deps, "/llms.txt")).text();
   assert.match(l, /mode=test status=DRY_RUN/);
+  assert.match(l, /support@unykorn\.org/);
+  assert.match(l, /5655 Peachtree Parkway NW, Norcross, GA, US/);
+  assert.match(l, /https:\/\/audit\.genesis402\.com\/fleet/);
+  assert.match(l, /https:\/\/github\.com\/FTHTrading\/genesis402-agent-kit/);
   assert.equal((await get(deps, "/.well-known/security.txt")).status, 404);
   const withContact = await makeDeps(goodFacilitator(), WORKER_ADAPTERS, { SECURITY_CONTACT: "mailto:security@example.invalid" });
   const t = await (await get(withContact, "/.well-known/security.txt")).text();
@@ -146,6 +161,11 @@ test("landing page for browsers, manifest for JSON clients, agent card, security
   assert.equal(card.schemaVersion, "truth-agent-card-1");
   assert.equal(card.tools.length, Object.keys(WORKER_ADAPTERS).length);
   assert.ok(card.limitations.length === 2);
+  assert.equal(card.provider.name, "UnyKorn LLC");
+  assert.equal(card.provider.email, "support@unykorn.org");
+  assert.equal(card.provider.address.streetAddress, "5655 Peachtree Parkway NW");
+  assert.equal(card.discovery.repository, "https://github.com/FTHTrading/genesis402-agent-kit");
+  assert.equal(card.discovery.audit.gate, "https://audit.genesis402.com/gate");
   assert.match(await (await get(deps, "/security.txt")).text(), /^Contact:/);
 });
 
@@ -476,7 +496,10 @@ test("landing says nothing beyond host + labels: troptionsmint.com and genesis40
     assert.match(body, /id="agents" data-rail="https:\/\/twin\.unykorn\.org"/);
     assert.match(body, /mode: test/);
     const card = (await (await handle(new Request(origin + "/.well-known/agent.json"), deps)).json()) as any;
-    assert.equal(card.name, host + " truth gateway");
+    assert.equal(card.name, host === "genesis402.com" ? "Genesis402 by UnyKorn LLC" : host + " truth gateway");
+    assert.equal(card.schemaVersion, "truth-agent-card-1");
+    assert.equal(card.tools.length, Object.keys(WORKER_ADAPTERS).length);
+    assert.equal(card.provider.name, "UnyKorn LLC");
     assert.deepEqual(scanClaims(JSON.stringify(card)).hits, []);
   }
 });
@@ -534,7 +557,14 @@ test("landing inline script compiles: a lost backslash inside the template liter
   assert.doesNotThrow(() => new Function(scripts[0]!), "inline landing script must parse");
   const ld = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(body);
   assert.ok(ld);
-  assert.doesNotThrow(() => JSON.parse(ld![1]!), "JSON-LD must parse");
+  const data = JSON.parse(ld![1]!) as any;
+  const organization = data["@graph"].find((item: any) => item["@type"] === "Organization");
+  assert.equal(organization.name, "UnyKorn LLC");
+  assert.equal(organization.email, "support@unykorn.org");
+  assert.equal(organization.address.streetAddress, "5655 Peachtree Parkway NW");
+  assert.ok(organization.sameAs.includes("https://github.com/FTHTrading/genesis402-agent-kit"));
+  assert.match(body, /https:\/\/audit\.genesis402\.com\/overview/);
+  assert.match(body, /https:\/\/audit\.genesis402\.com\/mcp/);
 });
 
 test("avatar chat: 503 without a model, grounded prompt with one, bad input refused, reply claims-gated, budgeted per client, never writes", async () => {

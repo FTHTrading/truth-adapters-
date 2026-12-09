@@ -36,6 +36,13 @@ import {
 import { ANCHORING_STATUS, formatAtomic, labelsOf, LIMITATIONS, type GatewayConfig } from "./config.ts";
 import { llmsTxt, openapiJson, pricingJson, securityTxt, statusJson, wellKnownX402 } from "./discovery.ts";
 import { agentCard, landingHtml } from "./landing.ts";
+import {
+  GENESIS_AUDIT,
+  GENESIS_CONTACT,
+  GENESIS_EVIDENCE_POLICY,
+  GENESIS_ORGANIZATION,
+  GENESIS_REPOSITORY,
+} from "./corporate.ts";
 import { avatarFacts, avatarReply, sanitizeTurns, type AvatarModel } from "./avatar.ts";
 import {
   apostleVerify,
@@ -115,6 +122,11 @@ export function manifest(deps: Deps, origin: string, head: Entry | null): unknow
     schema: "truth-manifest-v1",
     service: cfg.serviceName,
     operator: cfg.entity,
+    provider: GENESIS_ORGANIZATION,
+    contact: GENESIS_CONTACT,
+    audit: GENESIS_AUDIT,
+    repository: GENESIS_REPOSITORY,
+    evidencePolicy: GENESIS_EVIDENCE_POLICY,
     labels: labelsOf(cfg),
     anchoring: ANCHORING_STATUS,
     limitations: LIMITATIONS,
@@ -148,6 +160,8 @@ export function manifest(deps: Deps, origin: string, head: Entry | null): unknow
       openapi: `${origin}/openapi.json`,
       llms: `${origin}/llms.txt`,
       x402: `${origin}/.well-known/x402`,
+      agent: `${origin}/.well-known/agent.json`,
+      audit: GENESIS_AUDIT,
     },
     records: "what happened, who paid, when; signed and chained",
     does_not: DOES_NOT,

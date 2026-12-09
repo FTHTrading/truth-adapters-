@@ -5,6 +5,13 @@
  */
 import type { AdapterSpec } from "../../adapters/src/types.ts";
 import { formatAtomic, LIMITATIONS, type GatewayConfig, type Labels } from "./config.ts";
+import {
+  GENESIS_AUDIT,
+  GENESIS_CONTACT,
+  GENESIS_EVIDENCE_POLICY,
+  GENESIS_ORGANIZATION,
+  GENESIS_REPOSITORY,
+} from "./corporate.ts";
 
 const RAIL_ORIGIN = "https://twin.unykorn.org";
 
@@ -24,6 +31,50 @@ export function landingHtml(origin: string, cfg: GatewayConfig, labels: Labels, 
   const brandHud = `${host} // machine runtime`;
   const brandSub = "X402 TRUTH GATEWAY · APPEND-ONLY WITNESS LEDGER";
   const adapterNames = Object.values(adapters).map((a) => a.name);
+  const organizationId = "https://genesis402.com/#organization";
+  const structuredData = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: GENESIS_ORGANIZATION.name,
+        url: GENESIS_ORGANIZATION.url,
+        email: GENESIS_ORGANIZATION.email,
+        address: GENESIS_ORGANIZATION.address,
+        sameAs: GENESIS_ORGANIZATION.sameAs,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${origin}/#website`,
+        url: origin,
+        name: brandTitle,
+        description: "x402-paid witness observation gateway operated by UnyKorn LLC.",
+        inLanguage: "en-US",
+        publisher: { "@id": organizationId },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${origin}/#software`,
+        name: brandTitle,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Cloudflare Workers Edge",
+        offers: {
+          "@type": "Offer",
+          price: "0.25",
+          priceCurrency: "USD",
+          description: "One witness observation, paid per call over x402; the live mode label is authoritative",
+        },
+      },
+      {
+        "@type": "WebAPI",
+        "@id": `${origin}/#api`,
+        name: `${host} x402 witness API`,
+        documentation: `${origin}/openapi.json`,
+        provider: { "@id": organizationId },
+      },
+    ],
+  }).replace(/</g, "\\u003c");
 
   const rows = Object.values(adapters)
     .map(
@@ -42,26 +93,24 @@ export function landingHtml(origin: string, cfg: GatewayConfig, labels: Labels, 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>${esc(brandTitle)}</title>
-<meta name="description" content="Machine endpoints for x402-paid witness attestations, operated by UnyKorn LLC. Append-only signed ledger. Mode, status and anchoring labels are served live and never hard-coded.">
+<meta name="description" content="x402-paid witness observation gateway operated by UnyKorn LLC. Append-only signed ledger; live labels show mode and status.">
 <meta name="keywords" content="x402, agent payments, Base USDC, truth gateway, witness attestation, append-only ledger">
 <meta name="author" content="UnyKorn LLC">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="theme-color" content="#030504">
 
 <!-- Geo Meta Tags -->
-<meta name="geo.region" content="US-WY">
-<meta name="geo.placename" content="Cheyenne">
-<meta name="geo.position" content="41.1400;-104.8202">
-<meta name="ICBM" content="41.1400, -104.8202">
+<meta name="geo.region" content="US-GA">
+<meta name="geo.placename" content="Norcross">
 
 <!-- Open Graph & Social Cards -->
 <meta property="og:title" content="${esc(brandTitle)}">
-<meta property="og:description" content="Machine endpoints for x402-paid witness attestations. Append-only signed ledger. Labels served live.">
+<meta property="og:description" content="x402-paid witness observation gateway operated by UnyKorn LLC.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${esc(origin)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(brandTitle)}">
-<meta name="twitter:description" content="Machine endpoints for x402-paid witness attestations. Append-only signed ledger. Labels served live.">
+<meta name="twitter:description" content="x402-paid witness observation gateway operated by UnyKorn LLC.">
 
 <!-- AI Agent & Machine Discovery -->
 <link rel="payment" href="${esc(origin)}/.well-known/x402" title="x402 Payment Spec">
@@ -72,49 +121,7 @@ export function landingHtml(origin: string, cfg: GatewayConfig, labels: Labels, 
 
 <!-- Structured Data (JSON-LD) -->
 <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "${esc(origin)}/#website",
-      "url": "${esc(origin)}",
-      "name": "${esc(brandTitle)}",
-      "description": "Machine endpoints for x402-paid witness attestations. Append-only signed ledger.",
-      "inLanguage": "en-US",
-      "publisher": {
-        "@type": "Organization",
-        "name": "UnyKorn LLC",
-        "url": "https://unykorn.org",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Cheyenne",
-          "addressRegion": "WY",
-          "addressCountry": "US"
-        }
-      }
-    },
-    {
-      "@type": "SoftwareApplication",
-      "@id": "${esc(origin)}/#software",
-      "name": "${esc(brandTitle)}",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Cloudflare Workers Edge",
-      "offers": {
-        "@type": "Offer",
-        "price": "0.25",
-        "priceCurrency": "USD",
-        "description": "One witness attestation, paid per call over x402 (mode label served live)"
-      }
-    },
-    {
-      "@type": "WebAPI",
-      "@id": "${esc(origin)}/#api",
-      "name": "${esc(host)} x402 witness API",
-      "documentation": "${esc(origin)}/openapi.json"
-    }
-  ]
-}
+${structuredData}
 </script>
 
 <style>
@@ -188,7 +195,7 @@ th{color:var(--mut);text-transform:uppercase}
 </div>
 
 <div class="hud hud-bl">
-  <div class="hud-meta">OPERATED BY UNYKORN LLC (WYOMING)</div>
+  <div class="hud-meta">OPERATED BY UNYKORN LLC</div>
   <div class="hud-sub">APPEND-ONLY WITNESS LEDGER · ED25519 SIGNED</div>
   <div class="hud-sub"><span>mode: ${esc(labels.mode)}</span> · <span>anchoring: ${esc(labels.anchoring)}</span></div>
 </div>
@@ -249,8 +256,20 @@ th{color:var(--mut);text-transform:uppercase}
         <li>OpenAPI Spec: <a href="${esc(origin)}/openapi.json">${esc(origin)}/openapi.json</a></li>
         <li>Pricing Matrix: <a href="${esc(origin)}/pricing.json">${esc(origin)}/pricing.json</a></li>
         <li>Runtime Status: <a href="${esc(origin)}/status.json">${esc(origin)}/status.json</a></li>
+        <li>LLM Discovery: <a href="${esc(origin)}/llms.txt">${esc(origin)}/llms.txt</a></li>
         <li>Robots Rulebook: <a href="${esc(origin)}/robots.txt">${esc(origin)}/robots.txt</a></li>
         <li>Sitemap: <a href="${esc(origin)}/sitemap.xml">${esc(origin)}/sitemap.xml</a></li>
+      </ul>
+
+      <h3>Organization &amp; Public Audit</h3>
+      <p>${esc(GENESIS_ORGANIZATION.name)} · <a href="mailto:${esc(GENESIS_CONTACT.email)}">${esc(GENESIS_CONTACT.email)}</a><br>${esc(GENESIS_ORGANIZATION.address.streetAddress)}, ${esc(GENESIS_ORGANIZATION.address.addressLocality)}, ${esc(GENESIS_ORGANIZATION.address.addressRegion)}, ${esc(GENESIS_ORGANIZATION.address.addressCountry)}</p>
+      <ul>
+        <li>Overview: <a href="${esc(GENESIS_AUDIT.overview)}">${esc(GENESIS_AUDIT.overview)}</a></li>
+        <li>Services: <a href="${esc(GENESIS_AUDIT.services)}">${esc(GENESIS_AUDIT.services)}</a></li>
+        <li>Fleet: <a href="${esc(GENESIS_AUDIT.fleet)}">${esc(GENESIS_AUDIT.fleet)}</a></li>
+        <li>Gate: <a href="${esc(GENESIS_AUDIT.gate)}">${esc(GENESIS_AUDIT.gate)}</a></li>
+        <li>MCP: <a href="${esc(GENESIS_AUDIT.mcp)}">${esc(GENESIS_AUDIT.mcp)}</a></li>
+        <li>Repository: <a href="${esc(GENESIS_REPOSITORY)}">${esc(GENESIS_REPOSITORY)}</a></li>
       </ul>
 
       <h3>Cryptographic Identity</h3>
@@ -960,13 +979,18 @@ GET  ${esc(origin)}/verify/&lt;entry_hash&gt;             # &rarr; Inclusion pro
 
 export function agentCard(origin: string, cfg: GatewayConfig, labels: Labels, adapters: Readonly<Record<string, AdapterSpec>>, publicKeyHex: string): unknown {
   const decimals = cfg.x402?.network.decimals ?? 6;
+  let host = "gateway";
+  try { host = new URL(origin).hostname.toLowerCase(); } catch { /* keep default */ }
   return {
     schemaVersion: "truth-agent-card-1",
-    name: `${(() => { try { return new URL(origin).hostname.toLowerCase(); } catch { return "gateway"; } })()} truth gateway`,
-    operator: "UnyKorn LLC (Wyoming)",
-    description: "A cryptographically witnessed, append-only ledger that records what happened, who paid, and when. Pay per observation over x402. Independently verifiable by anyone, without trusting the operator.",
+    name: host === "genesis402.com" || host === "www.genesis402.com" ? "Genesis402 by UnyKorn LLC" : `${host} truth gateway`,
+    operator: GENESIS_ORGANIZATION.name,
+    provider: GENESIS_ORGANIZATION,
+    contact: GENESIS_CONTACT,
+    description: "An x402-paid witness observation gateway. It records what happened, who paid, and when in a signed append-only ledger; entries can be checked independently.",
     url: origin,
     labels,
+    evidencePolicy: GENESIS_EVIDENCE_POLICY,
     paymentProtocols: ["x402"],
     discovery: {
       manifest: `${origin}/.well-known/truth.json`,
@@ -977,6 +1001,8 @@ export function agentCard(origin: string, cfg: GatewayConfig, labels: Labels, ad
       security: `${origin}/.well-known/security.txt`,
       schemas: [`${origin}/schema/truth-record-v1.schema.json`, `${origin}/schema/truth-attestation-v1.schema.json`],
       source: "https://github.com/FTHTrading/truth-adapters-",
+      repository: GENESIS_REPOSITORY,
+      audit: GENESIS_AUDIT,
     },
     witness_public_key: publicKeyHex,
     tools: Object.values(adapters).map((a) => ({
