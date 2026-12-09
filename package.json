@@ -25,7 +25,7 @@
     "gateway:deploy": "wrangler deploy -c packages/gateway/wrangler.jsonc"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@types/node": "^26.6.11",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
@@ -34,7 +34,7 @@
   "dependencies": {
     "@coinbase/x402": "^2.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "viem": "^2.58.8",
+    "viem": "^2.58.10",
     "zod": "^4.6.7"
   }
 }
