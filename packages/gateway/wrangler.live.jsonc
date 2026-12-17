@@ -26,6 +26,7 @@
     { "pattern": "genesis402.com/facilitator/*", "zone_name": "genesis402.com" },
     { "pattern": "genesis402.com/avatar/*", "zone_name": "genesis402.com" },
     { "pattern": "genesis402.com/security.txt*", "zone_name": "genesis402.com" },
+    { "pattern": "genesis402.com/sandbox/*", "zone_name": "genesis402.com" },
     { "pattern": "www.genesis402.com/.well-known/*", "zone_name": "genesis402.com" },
     { "pattern": "www.genesis402.com/health*", "zone_name": "genesis402.com" },
     { "pattern": "www.genesis402.com/status.json*", "zone_name": "genesis402.com" },

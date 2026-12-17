@@ -95,6 +95,18 @@ const CORS: Record<string, string> = {
   "access-control-expose-headers": "x-payment-response, payment-response, payment-required",
 };
 
+/**
+ * Production domains whose root discovery documents must describe the production rail, never this
+ * gateway's test-network manifests (Wave 1, t523u). On these hosts, while the gateway is not in live
+ * mode, GET /.well-known/x402 and /status.json redirect to the production rail and the gateway's own
+ * DRY_RUN documents move to /sandbox/.well-known/x402 and /sandbox/status.json (noindex).
+ */
+export const PRODUCTION_RAIL_BY_HOST: Readonly<Record<string, { x402: string; status: string }>> = {
+  "genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status" },
+  "www.genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status" },
+};
+const SANDBOX_NOINDEX = { "x-robots-tag": "noindex, nofollow" } as const;
+
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body, null, 2), {
     status,
@@ -488,6 +500,19 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const a = await latestAnchor(deps.ledger);
       return a ? json(200, { ...a, labels: labelsOf(deps.cfg), anchoring: ANCHORING_STATUS }) : json(404, { found: false, note: "no anchor yet", anchoring: ANCHORING_STATUS });
     }
+    const prodRail = labelsOf(deps.cfg).mode !== "live" ? PRODUCTION_RAIL_BY_HOST[url.hostname] : undefined;
+    if (prodRail && (path === "/status.json" || path === "/.well-known/x402")) {
+      const target = path === "/status.json" ? prodRail.status : prodRail.x402;
+      return new Response(null, {
+        status: 302,
+        headers: { location: target, link: '<' + url.origin + '/sandbox' + path + '>; rel="alternate"; title="sandbox: test network, no value"', "cache-control": "no-store", ...CORS },
+      });
+    }
+    if (path === "/sandbox/status.json") {
+      const head = await deps.ledger.head();
+      return json(200, statusJson(deps.cfg, head ? { seq: head.seq, hash: head.hash } : null, deps.kernelVersion), SANDBOX_NOINDEX);
+    }
+    if (path === "/sandbox/.well-known/x402") return json(200, wellKnownX402(deps.cfg, url.origin, deps.adapters), SANDBOX_NOINDEX);
     if (path === "/status.json") {
       const head = await deps.ledger.head();
       return json(200, statusJson(deps.cfg, head ? { seq: head.seq, hash: head.hash } : null, deps.kernelVersion));
