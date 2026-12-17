@@ -751,3 +751,22 @@ test("avatar regression (F-5): a model reply containing 'signed attestation' is 
   assert.deepEqual(scanClaims(out.reply, AVATAR_FORBIDDEN_PHRASES).hits, [], "the safe fallback served instead must itself be clean");
 });
 
+
+test("production host: root discovery never serves DRY_RUN; sandbox copies are noindex (Wave 1)", async () => {
+  const deps = await makeDeps(goodFacilitator());
+  const x = await handle(new Request("https://genesis402.com/.well-known/x402"), deps);
+  assert.equal(x.status, 302);
+  assert.equal(x.headers.get("location"), "https://twin.unykorn.org/.well-known/x402");
+  const s = await handle(new Request("https://genesis402.com/status.json"), deps);
+  assert.equal(s.status, 302);
+  assert.equal(s.headers.get("location"), "https://twin.unykorn.org/status");
+  const sx = await handle(new Request("https://genesis402.com/sandbox/.well-known/x402"), deps);
+  assert.equal(sx.status, 200);
+  assert.equal(sx.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(((await sx.json()) as any).mode, "DRY_RUN");
+  const ss = await handle(new Request("https://genesis402.com/sandbox/status.json"), deps);
+  assert.equal(ss.status, 200);
+  assert.equal(((await ss.json()) as any).labels.status, "DRY_RUN");
+  const other = await handle(new Request("https://gw.test/.well-known/x402"), deps);
+  assert.equal(other.status, 200);
+});
