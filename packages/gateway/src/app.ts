@@ -98,12 +98,13 @@ const CORS: Record<string, string> = {
 /**
  * Production domains whose root discovery documents must describe the production rail, never this
  * gateway's test-network manifests (Wave 1, t523u). On these hosts, while the gateway is not in live
- * mode, GET /.well-known/x402 and /status.json redirect to the production rail and the gateway's own
- * DRY_RUN documents move to /sandbox/.well-known/x402 and /sandbox/status.json (noindex).
+ * mode, GET /.well-known/x402, /status.json, /openapi.json and /.well-known/agent.json redirect to the
+ * production rail and the gateway's own DRY_RUN documents move under /sandbox/ (noindex).
+ * /security.txt redirects to the one canonical /.well-known/security.txt.
  */
-export const PRODUCTION_RAIL_BY_HOST: Readonly<Record<string, { x402: string; status: string }>> = {
-  "genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status" },
-  "www.genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status" },
+export const PRODUCTION_RAIL_BY_HOST: Readonly<Record<string, { x402: string; status: string; openapi: string; agent: string; security: string }>> = {
+  "genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status", openapi: "https://twin.unykorn.org/openapi.json", agent: "https://twin.unykorn.org/.well-known/agent.json", security: "https://genesis402.com/.well-known/security.txt" },
+  "www.genesis402.com": { x402: "https://twin.unykorn.org/.well-known/x402", status: "https://twin.unykorn.org/status", openapi: "https://twin.unykorn.org/openapi.json", agent: "https://twin.unykorn.org/.well-known/agent.json", security: "https://genesis402.com/.well-known/security.txt" },
 };
 const SANDBOX_NOINDEX = { "x-robots-tag": "noindex, nofollow" } as const;
 
@@ -490,6 +491,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       return json(200, manifest(deps, url.origin, await deps.ledger.head()));
     }
     if (path === "/.well-known/truth.json") return json(200, manifest(deps, url.origin, await deps.ledger.head()));
+    const prodRail = labelsOf(deps.cfg).mode !== "live" ? PRODUCTION_RAIL_BY_HOST[url.hostname] : undefined;
+    if (prodRail && path === "/security.txt") return new Response(null, { status: 301, headers: { location: prodRail.security, ...CORS } });
+    const railCopy = prodRail && ({ "/status.json": prodRail.status, "/.well-known/x402": prodRail.x402, "/openapi.json": prodRail.openapi, "/.well-known/agent.json": prodRail.agent } as Record<string, string>)[path];
+    if (railCopy) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: railCopy, link: '<' + url.origin + '/sandbox' + path + '>; rel="alternate"; title="sandbox: test network, no value"', "cache-control": "no-store", ...CORS },
+      });
+    }
+    if (path === "/sandbox/.well-known/agent.json") return json(200, agentCard(url.origin, deps.cfg, labelsOf(deps.cfg), deps.adapters, deps.keys.publicKeyHex), SANDBOX_NOINDEX);
+    if (path === "/sandbox/openapi.json") return json(200, openapiJson(url.origin, deps.adapters, labelsOf(deps.cfg)), SANDBOX_NOINDEX);
     if (path === "/.well-known/agent.json") return json(200, agentCard(url.origin, deps.cfg, labelsOf(deps.cfg), deps.adapters, deps.keys.publicKeyHex));
     if (path === "/avatar/context") return json(200, { facts: await factsFor(deps, url.origin), note: "Everything the landing avatar may speak from. Assembled live; nothing else is in its prompt." });
     if (path === "/health") {
@@ -499,14 +511,6 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (path === "/anchor") {
       const a = await latestAnchor(deps.ledger);
       return a ? json(200, { ...a, labels: labelsOf(deps.cfg), anchoring: ANCHORING_STATUS }) : json(404, { found: false, note: "no anchor yet", anchoring: ANCHORING_STATUS });
-    }
-    const prodRail = labelsOf(deps.cfg).mode !== "live" ? PRODUCTION_RAIL_BY_HOST[url.hostname] : undefined;
-    if (prodRail && (path === "/status.json" || path === "/.well-known/x402")) {
-      const target = path === "/status.json" ? prodRail.status : prodRail.x402;
-      return new Response(null, {
-        status: 302,
-        headers: { location: target, link: '<' + url.origin + '/sandbox' + path + '>; rel="alternate"; title="sandbox: test network, no value"', "cache-control": "no-store", ...CORS },
-      });
     }
     if (path === "/sandbox/status.json") {
       const head = await deps.ledger.head();

@@ -495,7 +495,7 @@ test("landing says nothing beyond host + labels: troptionsmint.com and genesis40
     assert.match(body, /getUserMedia/);
     assert.match(body, /id="agents" data-rail="https:\/\/twin\.unykorn\.org"/);
     assert.match(body, /mode: test/);
-    const card = (await (await handle(new Request(origin + "/.well-known/agent.json"), deps)).json()) as any;
+    const card = (await (await handle(new Request(origin + (origin.includes("genesis402.com") ? "/sandbox" : "") + "/.well-known/agent.json"), deps)).json()) as any;
     assert.equal(card.name, host === "genesis402.com" ? "Genesis402 by UnyKorn LLC" : host + " truth gateway");
     assert.equal(card.schemaVersion, "truth-agent-card-1");
     assert.equal(card.tools.length, Object.keys(WORKER_ADAPTERS).length);
@@ -769,4 +769,25 @@ test("production host: root discovery never serves DRY_RUN; sandbox copies are n
   assert.equal(((await ss.json()) as any).labels.status, "DRY_RUN");
   const other = await handle(new Request("https://gw.test/.well-known/x402"), deps);
   assert.equal(other.status, 200);
+});
+
+test("production host: openapi.json, agent.json and security.txt describe the live rail, never the test gateway", async () => {
+  const deps = await makeDeps(goodFacilitator(), WORKER_ADAPTERS, { SECURITY_CONTACT: "mailto:security@example.invalid" });
+  for (const host of ["genesis402.com", "www.genesis402.com"]) {
+    for (const [path, target] of [["/openapi.json", "https://twin.unykorn.org/openapi.json"], ["/.well-known/agent.json", "https://twin.unykorn.org/.well-known/agent.json"]] as const) {
+      const r = await handle(new Request(`https://${host}${path}`), deps);
+      assert.equal(r.status, 302, host + path);
+      assert.equal(r.headers.get("location"), target);
+      const copy = await handle(new Request(`https://${host}/sandbox${path}`), deps);
+      assert.equal(copy.status, 200);
+      assert.equal(copy.headers.get("x-robots-tag"), "noindex, nofollow");
+    }
+    const s = await handle(new Request(`https://${host}/security.txt`), deps);
+    assert.equal(s.status, 301);
+    assert.equal(s.headers.get("location"), "https://genesis402.com/.well-known/security.txt");
+  }
+  // Any other host, and /.well-known/security.txt itself, answer as before (no redirect loop).
+  assert.equal((await handle(new Request("https://gw.test/openapi.json"), deps)).status, 200);
+  assert.equal((await handle(new Request("https://gw.test/.well-known/agent.json"), deps)).status, 200);
+  assert.equal((await handle(new Request("https://genesis402.com/.well-known/security.txt"), deps)).status, 200);
 });
