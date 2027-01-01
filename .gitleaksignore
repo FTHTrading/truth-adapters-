@@ -1,0 +1,2 @@
+# Checked 2027-01-01, not secrets: the published Hardhat development key used in a test.
+a1661f814d63da9abf958b446312b7187a088a70:packages/mcp/test/x402-client.test.ts:generic-api-key:13
